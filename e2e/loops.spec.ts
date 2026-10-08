@@ -64,4 +64,11 @@ test("a waiting IN is marked on the waveform, and IN and OUT both light while th
   await expect(band(page)).toHaveCount(1);
   await expect(loopIn).toHaveAttribute("data-on");
   await expect(loopOut).toHaveAttribute("data-on");
+
+  // Back in AU, the length is the manual loop's own: well under a second of
+  // music is not the 4 beats AU started with.
+  await deck.getByRole("button", { name: "AU", exact: true }).click();
+  const exit = deck.getByRole("button", { name: "Exit loop" });
+  await expect(exit).toBeVisible();
+  await expect(exit).not.toHaveText("4");
 });

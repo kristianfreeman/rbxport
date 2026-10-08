@@ -7,6 +7,7 @@ import {
   beatLoopRange,
   loopBeatsLabel,
   loopOutMs,
+  loopLengthBeats,
   resizedLoopRange,
   BEATS_PER_BAR,
   DETAIL_BARS,
@@ -924,7 +925,34 @@ describe("loopOutMs", () => {
   });
 });
 
+describe("loopLengthBeats", () => {
+  const grid = {
+    times: new Uint32Array([1000, 1500, 2000, 2600, 3200]),
+    numbers: new Uint8Array([1, 2, 3, 4, 1]),
+    tempos: new Uint16Array([12_000, 12_000, 10_000, 10_000, 10_000]),
+  };
+
+  it("counts the beats between two beats of the grid, whatever their tempo", () => {
+    expect(loopLengthBeats(grid, 1000, 2000)).toBe(2);
+    expect(loopLengthBeats(grid, 1500, 3200)).toBe(3);
+  });
+  it("counts part of a beat, to the nearest quarter", () => {
+    expect(loopLengthBeats(grid, 1000, 1250)).toBe(0.5);
+    expect(loopLengthBeats(grid, 2000, 2900)).toBe(1.5);
+  });
+  it("stays within the beat loop's range, and needs a grid", () => {
+    expect(loopLengthBeats(grid, 1000, 1010)).toBe(0.25);
+    expect(loopLengthBeats(grid, 1000, 90_000)).toBe(32);
+    expect(loopLengthBeats(NO_BEATS, 1000, 2000)).toBeNull();
+  });
+});
+
 describe("loopBeatsLabel", () => {
+  it("writes a manual loop's length between the beat loop lengths", () => {
+    expect(loopBeatsLabel(0.75)).toBe("3/4");
+    expect(loopBeatsLabel(1.5)).toBe("1.5");
+    expect(loopBeatsLabel(3)).toBe("3");
+  });
   it("writes a fraction of a beat as rekordbox does", () => {
     expect(loopBeatsLabel(0.25)).toBe("1/4");
     expect(loopBeatsLabel(0.5)).toBe("1/2");

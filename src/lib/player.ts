@@ -901,9 +901,37 @@ export function clampLoopBeats(beats: number): number {
   return Math.min(Math.max(beats, LOOP_BEATS_MIN), LOOP_BEATS_MAX);
 }
 
-/** The beat loop length as rekordbox writes it: "1/4", "1/2", "1", "2" and up. */
+/**
+ * The beat loop length as rekordbox writes it: "1/4", "1/2", "1", "2" and
+ * up. A manual loop's length can fall between them: "3/4", "1.5", "3".
+ */
 export function loopBeatsLabel(beats: number): string {
-  return beats < 1 ? `1/${Math.round(1 / beats)}` : String(beats);
+  if (beats >= 1) return String(beats);
+  return Number.isInteger(1 / beats) ? `1/${1 / beats}` : `${Math.round(beats * 4)}/4`;
+}
+
+/**
+ * How many beats the loop `inMs`–`outMs` spans on the grid, to the nearest
+ * quarter and within LOOP_BEATS_MIN and LOOP_BEATS_MAX: what the beat loop
+ * length shows for a manual loop. Between two beats it counts the part of
+ * the beat; past either end of the grid, the average beat. Null with no
+ * grid to count on.
+ */
+export function loopLengthBeats(grid: BeatGrid, inMs: number, outMs: number): number | null {
+  const { times } = grid;
+  const first = times[0] ?? 0;
+  const last = times[times.length - 1] ?? 0;
+  if (times.length < 2 || !(last > first) || !(outMs > inMs)) return null;
+  const period = (last - first) / (times.length - 1);
+  const beatAt = (ms: number) => {
+    if (ms <= first) return (ms - first) / period;
+    if (ms >= last) return times.length - 1 + (ms - last) / period;
+    const at = lowerBound(times, ms);
+    const after = times[at] ?? last;
+    const before = times[at - 1] ?? first;
+    return at - 1 + (ms - before) / Math.max(after - before, 1);
+  };
+  return clampLoopBeats(Math.round((beatAt(outMs) - beatAt(inMs)) * 4) / 4);
 }
 
 /**

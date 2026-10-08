@@ -63,6 +63,7 @@ import {
   LOOP_BEATS_MIN,
   loopBeatsLabel,
   loopOutMs,
+  loopLengthBeats,
   resizedLoopRange,
   tempoAtMs,
   tempoAnnotations,
@@ -1297,6 +1298,14 @@ export const Player = memo(function Player({
     }
     loopOfBeats(loopBeats);
   }, [playback, activeLoop, loopOfBeats, loopBeats]);
+  /**
+   * A loop closed with IN and OUT sets the beat loop length to its own, so
+   * back in AU the length shows how long it is, and ‹ › resize it from there.
+   */
+  const countLoopBeats = useCallback((inSeconds: number, outSeconds: number) => {
+    const beats = loopLengthBeats(grid, inSeconds * 1000, outSeconds * 1000);
+    if (beats !== null) setLoopBeats(beats);
+  }, [grid]);
   /** The head in seconds, on the loop snap grid when Q is on. */
   const loopPoint = useCallback(() => {
     const ms = playback.positionNow() * 1000;
@@ -1310,9 +1319,12 @@ export const Player = memo(function Player({
   const markLoopOut = useCallback(() => {
     if (playback.idle || loopIn === null) return;
     const out = loopOutMs(loopSnap, loopIn * 1000, playback.positionNow() * 1000) / 1000;
-    if (out > loopIn) playback.setLoop(loopIn, out);
+    if (out > loopIn) {
+      playback.setLoop(loopIn, out);
+      countLoopBeats(loopIn, out);
+    }
     setLoopIn(null);
-  }, [playback, loopIn, loopSnap]);
+  }, [playback, loopIn, loopSnap, countLoopBeats]);
   const reloopOrExit = useCallback(() => {
     if (!playback.loop) return;
     playback.setLoopActive(!playback.loop.active);
