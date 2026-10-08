@@ -1422,6 +1422,48 @@ fn a_loop_set_from_the_head_never_moves_it_forward_and_keeps_the_beat_past_its_o
 }
 
 #[test]
+fn a_loop_closed_just_ahead_of_the_head_goes_round_at_its_out_point_on_the_first_pass() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("ramp.wav");
+    let total = RATE as usize * 4;
+    ramp(&path, total);
+    let value_at = |frame: u64| 0.5 + 0.5 * (frame as f32 / total as f32);
+
+    let h = harness();
+    h.engine.load(Deck::A, &path);
+    h.wait_for_load(1);
+    h.engine.play(Deck::A);
+    // Playing a while, so the ring is full: the decode thread is a ring's
+    // worth of audio ahead of the head.
+    h.play_until_paced(Deck::A, u64::from(RATE));
+    // A manual OUT on the next beat, closer than that: the audio past it is
+    // already queued.
+    let head = h.position(Deck::A);
+    let (from, to) = (head - 20_000, head + 1_500);
+    h.engine.set_loop_frames(Deck::A, from, to);
+
+    let mut out = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while out.len() < RATE as usize && Instant::now() < deadline {
+        out.extend(h.sink.pull(512));
+        std::thread::sleep(Duration::from_micros(512 * 1_000_000 / u64::from(RATE)));
+    }
+    // The seam: the first frame back toward the in point's value. Without
+    // the queued audio past the out point skipped, it came a ring later,
+    // after a sixth of a second of music from beyond the loop.
+    let frames: Vec<f32> = out.chunks_exact(2).map(|f| f[0]).collect();
+    let seam = frames.iter().position(|s| *s < value_at(head) - 0.01).expect("the loop never went round");
+    let expected = usize::try_from(to - head).unwrap();
+    assert!(
+        seam.abs_diff(expected) < 512,
+        "went round {seam} frames after the loop was set, not at the out point {expected} frames ahead",
+    );
+    // And before it, nothing from past the out point.
+    let before = frames[..seam].iter().copied().fold(0.0_f32, f32::max);
+    assert!(before <= value_at(to) + 1e-4, "played {before} before going round, past {}", value_at(to));
+}
+
+#[test]
 fn the_metronome_keeps_its_volume_when_the_master_is_turned_down() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("silence.wav");

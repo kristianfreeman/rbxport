@@ -954,6 +954,13 @@ impl DeckReader {
             return;
         }
 
+        // The out point of the loop that plays: nothing at or past it is
+        // played. A drag is heard wherever it goes.
+        let loop_out = if self.clock.looping() && !self.clock.scrubbing() {
+            self.clock.loop_range().map(|(_, to)| to)
+        } else {
+            None
+        };
         let frames = out.len() / 2;
         let mut position = self.clock.position();
         let mut done = 0;
@@ -971,7 +978,7 @@ impl DeckReader {
             // Mid-changeover the ring holds where the deck is *going*, so only
             // what is already in hand may be faded out; taking a new block
             // would fade out audio from the seek target and lose it.
-            let Some((left, right, at)) = self.next_frame(!changing) else {
+            let Some((left, right, at)) = self.next_frame(!changing, loop_out) else {
                 // Nothing to play: the decode thread has not kept up, or the
                 // file has ended somewhere the fade did not see coming. The
                 // last frame is held and faded down rather than cut — two
@@ -1061,10 +1068,19 @@ impl DeckReader {
     /// `pop` says whether the ring may be drawn on. Blocks decoded before the
     /// last seek are dropped rather than played: that is what makes a seek
     /// exact.
-    fn next_frame(&mut self, pop: bool) -> Option<(f32, f32, u64)> {
+    ///
+    /// Audio at or past `loop_out` is dropped too. The decode thread runs a
+    /// ring ahead of the head, so a loop set with its out point less than a
+    /// ring away finds the audio past it already queued, decoded before
+    /// there was a loop to stop at. Played, the first round ran on past the
+    /// out point and then jumped back. The decode thread has gone round to
+    /// the in point by then, and that audio is queued behind; skipping to it
+    /// makes the first round as exact as the rest.
+    fn next_frame(&mut self, pop: bool, loop_out: Option<u64>) -> Option<(f32, f32, u64)> {
         loop {
             if let Some(block) = self.current.as_ref() {
-                if self.offset < block.frames as usize {
+                let past_out = loop_out.is_some_and(|to| block.position + self.offset as u64 >= to);
+                if self.offset < block.frames as usize && !past_out {
                     let i = self.offset * 2;
                     let filled = block.filled();
                     let left = filled.get(i).copied().unwrap_or(0.0);
