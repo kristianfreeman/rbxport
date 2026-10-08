@@ -42,3 +42,26 @@ test("with no loop playing, a step only sets the length of the next one", async 
   await expect(deck.getByRole("button", { name: "8 beat loop" })).toHaveAttribute("aria-pressed", "false");
   await expect(band(page)).toHaveCount(0);
 });
+
+test("a waiting IN is marked on the waveform, and IN and OUT both light while the loop plays", async ({ page }) => {
+  await load(page);
+  const deck = player(page);
+  await deck.getByRole("button", { name: "MA", exact: true }).click();
+  const loopIn = deck.getByRole("button", { name: "Loop in" });
+  const loopOut = deck.getByRole("button", { name: "Loop out" });
+  const mark = page.getByTestId("loop-in-mark");
+  await expect(mark).toHaveCount(0);
+
+  await deck.getByRole("button", { name: "Play", exact: true }).click();
+  await loopIn.click();
+  await expect(mark.first()).toBeVisible();
+  await expect(loopIn).toHaveAttribute("data-on");
+  await expect(loopOut).not.toHaveAttribute("data-on");
+
+  await page.waitForTimeout(700);
+  await loopOut.click();
+  await expect(mark).toHaveCount(0);
+  await expect(band(page)).toHaveCount(1);
+  await expect(loopIn).toHaveAttribute("data-on");
+  await expect(loopOut).toHaveAttribute("data-on");
+});

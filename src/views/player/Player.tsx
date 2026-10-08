@@ -297,7 +297,7 @@ export function cueStyle(
  * Exported for the simple player's overview, which is the same strip.
  */
 export const CueMarkers = memo(function CueMarkers({
-  cues, totalMs, band = "overview", window, loop = null,
+  cues, totalMs, band = "overview", window, loop = null, pendingIn = null,
 }: {
   cues: readonly Cue[];
   totalMs: number;
@@ -313,6 +313,8 @@ export const CueMarkers = memo(function CueMarkers({
   window?: { from: number; to: number };
   /** The deck's own loop, drawn as a band; lit while it plays. */
   loop?: DeckLoop | null;
+  /** A LOOP IN waiting for its OUT, in seconds: a line where the loop will start. */
+  pendingIn?: number | null;
 }) {
   const tip = useTooltip();
   const hotCueColor = usePreferences().view.hotCueColor;
@@ -329,6 +331,8 @@ export const CueMarkers = memo(function CueMarkers({
     return { left: `${((a - from) / span) * 100}%`, width: `${((b - a) / span) * 100}%` };
   };
   const deckLoop = loop ? bandStyle(loop.inSeconds * 1000, loop.outSeconds * 1000) : null;
+  const inAt = pendingIn === null ? null : (pendingIn * 1000) / totalMs;
+  const inMark = inAt !== null && inAt >= from && inAt <= to ? { left: `${((inAt - from) / span) * 100}%` } : null;
   return (
     <>
       {/* Memory loops as bands under their heads, and the deck's loop over
@@ -342,6 +346,7 @@ export const CueMarkers = memo(function CueMarkers({
       {deckLoop ? (
         <span className={styles.loopBand} data-active={loop?.active || undefined} style={deckLoop} aria-hidden />
       ) : null}
+      {inMark ? <span className={styles.loopInMark} data-testid="loop-in-mark" style={inMark} aria-hidden /> : null}
       {cues.map((cue) => {
         const at = cue.positionMs / totalMs;
         // A cue outside the window is not drawn at the edge — a marker pinned
@@ -2107,7 +2112,7 @@ export const Player = memo(function Player({
                   half={viewPrefs.overviewWaveform === "half"}
                 />
               ) : null}
-              <CueMarkers cues={cues} totalMs={total * 1000} loop={playback.loop} />
+              <CueMarkers cues={cues} totalMs={total * 1000} loop={playback.loop} pendingIn={loopIn} />
               <OverviewTempoMarkers grid={grid} totalMs={total * 1000} />
               <span
                 ref={overviewHead}
@@ -2315,7 +2320,7 @@ export const Player = memo(function Player({
               {gridEditor.fromMs !== null && total > 0 ? (
                 <GridEditBoundary fromMs={gridEditor.fromMs} totalMs={total * 1000} window={window} />
               ) : null}
-              <CueMarkers cues={cues} totalMs={total * 1000} band="detail" window={window} loop={playback.loop} />
+              <CueMarkers cues={cues} totalMs={total * 1000} band="detail" window={window} loop={playback.loop} pendingIn={loopIn} />
             </div>
             {/* Bars elapsed, printed to the left of the playhead. Its text and
                 its position are both the frame loop's, so React renders it
@@ -2544,7 +2549,7 @@ export const Player = memo(function Player({
                 <button
                   type="button"
                   className={styles.memoryLabel}
-                  data-on={loopIn !== null || undefined}
+                  data-on={loopIn !== null || activeLoop || undefined}
                   aria-label="Loop in"
                   title={tip("Loop In")}
                   disabled={playback.idle}
@@ -2555,6 +2560,7 @@ export const Player = memo(function Player({
                 <button
                   type="button"
                   className={styles.memoryLabel}
+                  data-on={activeLoop || undefined}
                   aria-label="Loop out"
                   title={tip(loopIn !== null ? "Loop Out" : "Reloop/Exit")}
                   disabled={loopIn === null && !playback.loop}

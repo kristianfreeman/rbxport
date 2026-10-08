@@ -683,6 +683,17 @@
   z-index: 1;
 }
 .loopBand[data-active] { opacity: 0.38; }
+/* A LOOP IN waiting for its OUT: a line in the loop's colour where it will start. */
+.loopInMark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  translate: -50% 0;
+  background: var(--c-pad-active);
+  pointer-events: none;
+  z-index: 2;
+}
 
 .memoryCue,
 .hotCue {
