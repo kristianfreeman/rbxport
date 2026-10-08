@@ -683,16 +683,24 @@
   z-index: 1;
 }
 .loopBand[data-active] { opacity: 0.38; }
-/* A LOOP IN waiting for its OUT: a line in the loop's colour where it will start. */
+/* A LOOP IN waiting for its OUT: a green triangle at the foot of the band,
+   pointing up at where the loop will start, as rekordbox draws it. */
 .loopInMark {
   position: absolute;
-  top: 0;
   bottom: 0;
-  width: 2px;
+  left: 0;
   translate: -50% 0;
-  background: var(--c-pad-active);
+  width: var(--s-loop-in-w);
+  height: var(--s-loop-in-h);
+  background: var(--c-loop-in);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
   pointer-events: none;
   z-index: 2;
+}
+.player[data-flipped] .loopInMark {
+  top: 0;
+  bottom: auto;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 .memoryCue,

@@ -24,6 +24,7 @@
   --c-scrub: #6B6B6B; /* docs/screenshots at 2x: the unplayed position bar, y 310..315 outline only */
   --c-scrub-played: #C8C8C8; /* docs/screenshots at 2x: the position bar left of the playhead is solid */
   --c-cue-hot: #3CEB50; /* rekordbox 7 static getPadColor(21) desktop palette */
+  --c-loop-in: #3CEB50; /* UNMEASURED — rekordbox's waiting LOOP IN is a green triangle (user report); the hot cue green until a capture measures it */
   --c-cue-hot-text: #000000; /* docs/screenshots at 2x: the letter inside that badge, cap height 14px */
   --c-meter-track: #323232; /* capture of rekordbox's top bar: the unlit part of both meters */
   --c-error: #E23B2E; /* UNMEASURED — failures in the status bar; the same red the meter's clip band uses, so the app has one alarm colour */
@@ -426,6 +427,8 @@
   --s-context-menu-pad: 1px; /* docs/screenshots context-menu-tree@2x / context-menu-track@2x (rekordbox 7.2.11, 2x): the first row starts 2px at 2x inside the hairline and the last ends 2px above it; the inner line is drawn in that point */
   --s-cue-marker-w: 16px; /* the user's 2x crop of a hot cue on the detail waveform (cue-badge.png, 268x406, rekordbox 7.2.11): the red triangle over the badge is 32px across its top edge (x 121.3..153.7 by coverage), centred on the cue's line */
   --s-cue-marker-h: 11px; /* the same crop: the triangle narrows 1.46px a row from 31.1px at y 81; the badge covers it from y 94, and the slope reaches its point at y 102.2, 21.7px below the top edge at y 80.5 */
+  --s-loop-in-w: 20px; /* UNMEASURED — the waiting LOOP IN triangle, larger than a memory cue's (user report) */
+  --s-loop-in-h: 14px; /* UNMEASURED — as above */
   --s-cue-marker-top: 8.25px; /* the same crop: the triangle's top edge is at y 80.5 (row 80 is half covered) under a band that starts at y 64 where the phrase bar ends, 16.5px; the beat heads in the same crop start at y 116, the 26pt the beatMarkerTop token measures, so the band's top is the same one */
   --s-cue-badge-top: 15px; /* the same crop: the badge is 22x22px at x 128..149 y 94..115, 30px under the band's top and centred on the cue's line (x 138..139), where the overview hangs its badge from the top with its left edge on the cue; the beat head under it starts at y 116, the row after the badge's last */
   --s-cue-line-w: 1px; /* the same crop: the line under the badge is 2px wide at 2x, x 138..139, the width of a downbeat's */
