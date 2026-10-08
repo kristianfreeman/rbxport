@@ -1066,6 +1066,9 @@ button.pageNumber {
 button.pageNumber:disabled { color: var(--c-icon-off); }
 .pageNumber[data-on],
 .memoryLabel[data-on] { background: var(--c-pad-active); color: var(--c-icon-on); }
+/* IN, OUT and EXIT while the loop plays: orange lettering on the same grey,
+   not the blue of a button that is switched on. */
+.memoryLabel[data-lit] { color: var(--c-loop-lit); }
 
 .pageNumber {
   min-width: 70px;

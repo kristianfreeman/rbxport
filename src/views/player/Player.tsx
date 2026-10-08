@@ -2561,7 +2561,7 @@ export const Player = memo(function Player({
                 <button
                   type="button"
                   className={styles.memoryLabel}
-                  data-on={loopIn !== null || activeLoop || undefined}
+                  data-lit={loopIn !== null || activeLoop || undefined}
                   aria-label="Loop in"
                   title={tip("Loop In")}
                   disabled={playback.idle}
@@ -2572,7 +2572,7 @@ export const Player = memo(function Player({
                 <button
                   type="button"
                   className={styles.memoryLabel}
-                  data-on={activeLoop || undefined}
+                  data-lit={activeLoop || undefined}
                   aria-label="Loop out"
                   title={tip(loopIn !== null ? "Loop Out" : "Reloop/Exit")}
                   disabled={loopIn === null && !playback.loop}
@@ -2583,7 +2583,7 @@ export const Player = memo(function Player({
                 <button
                   type="button"
                   className={styles.memoryLabel}
-                  data-on={activeLoop || undefined}
+                  data-lit={activeLoop || undefined}
                   aria-label={activeLoop ? "Exit loop" : "Reloop"}
                   title={tip("Reloop/Exit")}
                   disabled={!playback.loop}

@@ -24,6 +24,7 @@
   --c-scrub: #6B6B6B; /* docs/screenshots at 2x: the unplayed position bar, y 310..315 outline only */
   --c-scrub-played: #C8C8C8; /* docs/screenshots at 2x: the position bar left of the playhead is solid */
   --c-cue-hot: #3CEB50; /* rekordbox 7 static getPadColor(21) desktop palette */
+  --c-loop-lit: #F0923C; /* measured from the user's 2x crop of rekordbox's one-deck MA row with a manual loop playing: the IN, OUT and EXIT lettering, rgb(240,146,60), on the unchanged deck-button grey */
   --c-loop-in: #3CEB50; /* UNMEASURED — rekordbox's waiting LOOP IN is a green triangle (user report); the hot cue green until a capture measures it */
   --c-cue-hot-text: #000000; /* docs/screenshots at 2x: the letter inside that badge, cap height 14px */
   --c-meter-track: #323232; /* capture of rekordbox's top bar: the unlit part of both meters */
