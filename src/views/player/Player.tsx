@@ -62,6 +62,7 @@ import {
   LOOP_BEATS_MAX,
   LOOP_BEATS_MIN,
   loopBeatsLabel,
+  loopOutMs,
   resizedLoopRange,
   tempoAtMs,
   tempoAnnotations,
@@ -1300,12 +1301,13 @@ export const Player = memo(function Player({
     if (playback.idle) return;
     setLoopIn(loopPoint());
   }, [playback, loopPoint]);
+  /** OUT: on the next beat when Q is on, so the loop goes round on it. */
   const markLoopOut = useCallback(() => {
     if (playback.idle || loopIn === null) return;
-    const out = loopPoint();
+    const out = loopOutMs(loopSnap, loopIn * 1000, playback.positionNow() * 1000) / 1000;
     if (out > loopIn) playback.setLoop(loopIn, out);
     setLoopIn(null);
-  }, [playback, loopIn, loopPoint]);
+  }, [playback, loopIn, loopSnap]);
   const reloopOrExit = useCallback(() => {
     if (!playback.loop) return;
     playback.setLoopActive(!playback.loop.active);

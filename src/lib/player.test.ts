@@ -6,6 +6,7 @@ import {
   beatAtMs,
   beatLoopRange,
   loopBeatsLabel,
+  loopOutMs,
   resizedLoopRange,
   BEATS_PER_BAR,
   DETAIL_BARS,
@@ -896,6 +897,30 @@ describe("resizedLoopRange", () => {
   });
   it("has nothing to count on without a grid", () => {
     expect(resizedLoopRange(NO_BEATS, 1000, 3000, 4, 0.5)).toBeNull();
+  });
+});
+
+describe("loopOutMs", () => {
+  const grid = {
+    times: new Uint32Array([1000, 1500, 2000, 2500]),
+    numbers: new Uint8Array([1, 2, 3, 4]),
+    tempos: new Uint16Array([12_000, 12_000, 12_000, 12_000]),
+  };
+
+  it("closes on the next beat, never the one behind the head", () => {
+    // 1600 is nearest 1500, already played: the loop waits for 2000.
+    expect(loopOutMs(grid, 1000, 1600)).toBe(2000);
+    expect(loopOutMs(grid, 1000, 1900)).toBe(2000);
+  });
+  it("takes a head on the beat as that beat", () => {
+    expect(loopOutMs(grid, 1000, 2000)).toBe(2000);
+  });
+  it("stays after the IN, as with an IN rounded up ahead of the head", () => {
+    expect(loopOutMs(grid, 1500, 1400)).toBe(2000);
+  });
+  it("is the last beat past the grid's end, and the head with no snap", () => {
+    expect(loopOutMs(grid, 1000, 9000)).toBe(2500);
+    expect(loopOutMs(null, 1000, 1600)).toBe(1600);
   });
 });
 

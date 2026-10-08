@@ -878,6 +878,21 @@ export function beatLoopRange(
   return end > start ? [start, end] : null;
 }
 
+/**
+ * Where OUT closes a manual loop from IN `inMs` with the head at `headMs`.
+ * Quantized, it is the next beat on `snapTo` rather than the nearest, as in
+ * rekordbox: the head plays on to that beat and goes round from there, so
+ * the loop never closes behind the head with a jump. Always after the IN;
+ * past the grid's last beat, that beat. Without `snapTo`, the head itself.
+ */
+export function loopOutMs(snapTo: BeatGrid | null, inMs: number, headMs: number): number {
+  const times = snapTo?.times;
+  if (!times || times.length === 0) return headMs;
+  let at = lowerBound(times, headMs);
+  while (at < times.length && (times[at] ?? 0) <= inMs) at++;
+  return times[Math.min(at, times.length - 1)] ?? headMs;
+}
+
 /** The shortest and the longest beat loop, in beats. */
 export const LOOP_BEATS_MIN = 0.25;
 export const LOOP_BEATS_MAX = 32;
