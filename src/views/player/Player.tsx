@@ -63,7 +63,6 @@ import {
   LOOP_BEATS_MIN,
   loopBeatsLabel,
   resizedLoopRange,
-  wrapIntoLoop,
   tempoAtMs,
   tempoAnnotations,
   type BeatGrid as TrackBeatGrid,
@@ -1196,7 +1195,7 @@ export const Player = memo(function Player({
   const positionSeconds = useCallback(() => positionRef.current, [positionRef]);
   const memory = useMemoryCues({
     trackId: playback.idle ? null : track?.id ?? null,
-    cues, positionSeconds, seek, setLoop: playback.setLoop, cuePoint, setCuePoint, readOnly, onError,
+    cues, positionSeconds, seek, callLoop: playback.callLoop, cuePoint, setCuePoint, readOnly, onError,
   });
   const hot = useHotCues({
     trackId: playback.idle ? null : track?.id ?? null,
@@ -1315,8 +1314,9 @@ export const Player = memo(function Player({
    * Halve or double the loop, from ‹ › or the half and double keys. A loop
    * that is playing takes the new length at once, from its own in point: a
    * beat loop on the grid, a manual loop in time. A head past the new out
-   * point keeps its place in the beat: it goes back by whole loops, not to
-   * the in point. With no loop playing, only the next beat loop changes.
+   * point keeps its place in the beat: the deck takes it back by whole
+   * loops, not to the in point. With no loop playing, only the next beat
+   * loop changes.
    */
   const resizeLoop = useCallback((factor: number) => {
     const loop = playback.loop;
@@ -1328,11 +1328,7 @@ export const Player = memo(function Player({
     const resized = resizedLoopRange(grid, Math.round(loop.inSeconds * 1000), loop.outSeconds * 1000, loopBeats, factor);
     if (!resized) return;
     setLoopBeats(resized.beats);
-    const [from, to] = [resized.range[0] / 1000, resized.range[1] / 1000];
-    playback.setLoop(from, to);
-    const head = playback.positionNow();
-    const wrapped = wrapIntoLoop(head, from, to);
-    if (wrapped !== head) playback.seek(wrapped);
+    playback.setLoop(resized.range[0] / 1000, resized.range[1] / 1000);
   }, [playback, grid, loopBeats]);
   /** AU or MA. A change drops an IN that waits for its OUT. */
   const chooseLoopMode = useCallback((mode: "auto" | "manual") => {
@@ -1392,7 +1388,7 @@ export const Player = memo(function Player({
   const callCue = useCallback(
     (cue: Cue) => {
       if (cue.outMs > cue.positionMs) {
-        playback.setLoop(cue.positionMs / 1000, cue.outMs / 1000);
+        playback.callLoop(cue.positionMs / 1000, cue.outMs / 1000);
       } else {
         seekInPhase(cue.positionMs / 1000);
       }

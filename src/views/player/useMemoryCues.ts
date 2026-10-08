@@ -28,8 +28,8 @@ export interface MemoryCueDeck {
   /** The playhead, in seconds, read at the moment a button goes down. */
   positionSeconds: () => number;
   seek: (seconds: number) => void;
-  /** Sets the deck's loop, for a memory loop called: it plays as a loop. */
-  setLoop?: ((inSeconds: number, outSeconds: number) => void) | undefined;
+  /** Calls the deck's loop, for a memory loop called: it plays as a loop. */
+  callLoop?: ((inSeconds: number, outSeconds: number) => void) | undefined;
   /** Where CUE returns to, in seconds; what MEMORY stores. */
   cuePoint: number;
   setCuePoint: (seconds: number) => void;
@@ -56,7 +56,7 @@ export interface MemoryCueActions {
 }
 
 export function useMemoryCues(deck: MemoryCueDeck): MemoryCueActions {
-  const { trackId, cues, positionSeconds, seek, setLoop, cuePoint, setCuePoint, readOnly, onError } = deck;
+  const { trackId, cues, positionSeconds, seek, callLoop, cuePoint, setCuePoint, readOnly, onError } = deck;
   const canEdit = trackId !== null && !readOnly;
   const write = useCueWriter(onError);
 
@@ -81,14 +81,14 @@ export function useMemoryCues(deck: MemoryCueDeck): MemoryCueActions {
     (cue: Cue | null) => {
       if (!cue) return;
       const seconds = cue.positionMs / 1000;
-      if (cue.outMs > cue.positionMs && setLoop) {
-        setLoop(seconds, cue.outMs / 1000);
+      if (cue.outMs > cue.positionMs && callLoop) {
+        callLoop(seconds, cue.outMs / 1000);
       } else {
         seek(seconds);
       }
       setCuePoint(seconds);
     },
-    [seek, setLoop, setCuePoint],
+    [seek, callLoop, setCuePoint],
   );
 
   const callPrevious = useCallback(() => {

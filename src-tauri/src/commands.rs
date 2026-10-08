@@ -2085,8 +2085,9 @@ pub async fn deck_move(
     Ok(())
 }
 
-/// Sets a deck's loop between two points and turns it on; a head already
-/// past the out point goes back to the in point.
+/// Sets a deck's loop between two points and turns it on. Set from the
+/// playhead, the head stays where it is; called (`call`), as a memory loop
+/// is, a head outside the loop goes to the in point.
 #[tauri::command]
 pub async fn deck_set_loop<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
@@ -2094,9 +2095,15 @@ pub async fn deck_set_loop<R: tauri::Runtime>(
     deck: String,
     in_ms: f64,
     out_ms: f64,
+    call: bool,
 ) -> AppResult<()> {
     if let Some(engine) = player.opened() {
-        engine.set_loop_ms(crate::player::deck_of(&deck), in_ms, out_ms);
+        let deck = crate::player::deck_of(&deck);
+        if call {
+            engine.call_loop_ms(deck, in_ms, out_ms);
+        } else {
+            engine.set_loop_ms(deck, in_ms, out_ms);
+        }
         crate::player::start_ticker(&app);
     }
     Ok(())

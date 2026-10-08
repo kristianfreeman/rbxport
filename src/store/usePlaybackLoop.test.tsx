@@ -78,8 +78,8 @@ function stubBackend(): Backend {
     deckPlay: () => done(),
     deckPause: () => done(),
     deckSeek: () => done(),
-    deckSetLoop: (_d: string, inMs: number, outMs: number) => {
-      sent.push(`set:${inMs}:${outMs}`);
+    deckSetLoop: (_d: string, inMs: number, outMs: number, call: boolean) => {
+      sent.push(`${call ? "call" : "set"}:${inMs}:${outMs}`);
       return answer();
     },
     deckLoopActive: (_d: string, on: boolean) => {
@@ -140,6 +140,15 @@ describe("setting a loop", () => {
     act(() => deck.setLoop(1.5, 3.25));
     await settle();
     expect(sent).toEqual(["set:1500:3250"]);
+  });
+
+  it("leaves the head alone for a loop set from it, and calls a memory loop", async () => {
+    // A quantized AU loop can start up to half a beat ahead of the head;
+    // rekordbox plays into it, so only a called loop may move the head.
+    act(() => deck.setLoop(1.5, 3.25));
+    act(() => deck.callLoop(8, 10));
+    await settle();
+    expect(sent).toEqual(["set:1500:3250", "call:8000:10000"]);
   });
 
   it("clamps an in point before the start of the track", async () => {

@@ -7,7 +7,6 @@ import {
   beatLoopRange,
   loopBeatsLabel,
   resizedLoopRange,
-  wrapIntoLoop,
   BEATS_PER_BAR,
   DETAIL_BARS,
   beatsIn,
@@ -897,18 +896,6 @@ describe("resizedLoopRange", () => {
   });
   it("has nothing to count on without a grid", () => {
     expect(resizedLoopRange(NO_BEATS, 1000, 3000, 4, 0.5)).toBeNull();
-  });
-});
-
-describe("wrapIntoLoop", () => {
-  it("leaves a head inside the loop where it is", () => {
-    expect(wrapIntoLoop(1.5, 1, 2)).toBe(1.5);
-    expect(wrapIntoLoop(0.5, 1, 2)).toBe(0.5);
-  });
-  it("takes a head past the end back by whole loops, in time", () => {
-    expect(wrapIntoLoop(2, 1, 2)).toBe(1);
-    expect(wrapIntoLoop(2.25, 1, 2)).toBe(1.25);
-    expect(wrapIntoLoop(4.5, 1, 2)).toBe(1.5);
   });
 });
 

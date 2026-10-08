@@ -919,15 +919,6 @@ export function resizedLoopRange(
 }
 
 /**
- * The head after its loop changes to `from`–`to`. A head at or past the
- * end goes back by whole loops, so it keeps its place in the beat. A head
- * before the end stays.
- */
-export function wrapIntoLoop(head: number, from: number, to: number): number {
-  return head >= to && to > from ? from + ((head - from) % (to - from)) : head;
-}
-
-/**
  * The beat the head is on, 1-based on the grid as `PQTZ` numbers them: the
  * last beat at or before `ms`, or the first when the head is before it.
  */

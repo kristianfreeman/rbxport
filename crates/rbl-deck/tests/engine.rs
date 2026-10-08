@@ -1346,8 +1346,8 @@ fn a_loop_rounds_at_its_out_point_with_no_gap_and_exit_plays_on() {
     // A loop from 1 s to 1.5 s, set before play so the first pass is exact.
     let from = u64::from(RATE);
     let to = u64::from(RATE) + u64::from(RATE) / 2;
-    h.engine.set_loop_frames(Deck::A, from, to);
-    assert_eq!(h.position(Deck::A), from, "setting a loop behind the head sends it to the in point");
+    h.engine.call_loop_frames(Deck::A, from, to);
+    assert_eq!(h.position(Deck::A), from, "calling a loop ahead of the head sends it to the in point");
     let snap = h.engine.snapshot().a;
     assert_eq!((snap.loop_in_frames, snap.loop_out_frames, snap.looping), (from, to, true));
 
@@ -1389,6 +1389,36 @@ fn a_loop_rounds_at_its_out_point_with_no_gap_and_exit_plays_on() {
     assert!(h.engine.snapshot().a.looping);
     h.engine.clear_loop(Deck::A);
     assert_eq!(h.engine.snapshot().a.loop_out_frames, 0);
+}
+
+#[test]
+fn a_loop_set_from_the_head_never_moves_it_forward_and_keeps_the_beat_past_its_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("ramp.wav");
+    ramp(&path, RATE as usize * 4);
+
+    let h = harness();
+    h.engine.load(Deck::A, &path);
+    h.wait_for_load(1);
+    let half = u64::from(RATE) / 2;
+    // A quantized IN rounded up to the next beat, ahead of the head: the
+    // head plays on into it, as in rekordbox, rather than jumping there.
+    h.engine.seek_frames(Deck::A, half - 1_000);
+    h.engine.set_loop_frames(Deck::A, half, 2 * half);
+    assert_eq!(h.position(Deck::A), half - 1_000, "a loop set ahead of the head moved it");
+    let snap = h.engine.snapshot().a;
+    assert_eq!((snap.loop_in_frames, snap.loop_out_frames, snap.looping), (half, 2 * half, true));
+
+    // EXIT then a new loop with the head inside it: nothing moves either.
+    h.engine.set_looping(Deck::A, false);
+    h.engine.set_loop_frames(Deck::A, half - 2_000, half + 10_000);
+    assert_eq!(h.position(Deck::A), half - 1_000, "a loop around the head moved it");
+
+    // A loop that ends behind the head, such as a 1/4 beat from a beat
+    // rounded down: back by whole loops, so the head keeps its place.
+    h.engine.seek_frames(Deck::A, 3 * half + 300);
+    h.engine.set_loop_frames(Deck::A, 3 * half - 1_000, 3 * half);
+    assert_eq!(h.position(Deck::A), 3 * half - 700, "a head past the out did not wrap in time");
 }
 
 #[test]

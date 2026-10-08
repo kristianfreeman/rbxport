@@ -81,7 +81,7 @@ function mount(deck: Partial<MemoryCueDeck> = {}) {
     cues: CUES,
     positionSeconds: () => 0,
     seek: (seconds: number) => seeked.push(seconds),
-    setLoop: (inSeconds: number, outSeconds: number) => looped.push([inSeconds, outSeconds]),
+    callLoop: (inSeconds: number, outSeconds: number) => looped.push([inSeconds, outSeconds]),
     cuePoint: 0,
     setCuePoint: (seconds: number) => cuePointSet.push(seconds),
     readOnly: false,
@@ -148,7 +148,7 @@ describe("calling a memory loop", () => {
   it("falls back to a seek on a deck with no loop control", () => {
     // Deck B on a build without the loop plumbing: better to land on the in
     // point than to ignore the cue.
-    mount({ setLoop: undefined });
+    mount({ callLoop: undefined });
     act(() => memory.callNumber(3));
     expect(looped).toEqual([]);
     expect(seeked).toEqual([60]);

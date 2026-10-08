@@ -2151,7 +2151,7 @@ export function createMockBackend(options: MockOptions = {}): Backend {
       sendTick();
       return wait(undefined);
     },
-    deckSetLoop: (deck, inMs, outMs) => {
+    deckSetLoop: (deck, inMs, outMs, call) => {
       const d = deckOf(deck);
       const from = Math.max(0, Math.round((inMs / 1000) * SAMPLE_RATE));
       const to = Math.max(0, Math.round((outMs / 1000) * SAMPLE_RATE));
@@ -2159,8 +2159,14 @@ export function createMockBackend(options: MockOptions = {}): Backend {
       d.loopInFrames = from;
       d.loopOutFrames = to;
       d.looping = true;
-      if (d.frames >= to || d.frames < from) {
-        d.frames = from;
+      // As the engine: a loop set from the head leaves it there, past the
+      // out point back by whole loops; a called loop starts at its in point.
+      const head = d.frames;
+      const moved = call
+        ? (head >= to || head < from ? from : head)
+        : (head >= to ? from + ((head - from) % (to - from)) : head);
+      if (moved !== head) {
+        d.frames = moved;
         d.generation += 1;
         d.startsAt = Math.max(d.startsAt, performance.now());
       }

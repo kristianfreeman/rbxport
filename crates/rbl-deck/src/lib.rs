@@ -679,11 +679,15 @@ impl Engine {
     /// the music rather than a rounded one. Returning to a cue used to land
     /// 0.3 ms in front of it every time, measured, because the position went
     /// out as a rounded integer.
-    /// Sets a loop between two points, in milliseconds, and turns it on. A
-    /// head already past the out point is sent back to the in point.
+    /// Sets a loop between two points, in milliseconds, and turns it on,
+    /// leaving the head where it is, as rekordbox does with a loop set from
+    /// the playhead. A quantized IN can land up to half a beat ahead of the
+    /// head; the head plays on into it rather than jumping there. A head
+    /// already past the out point goes back by whole loops, so it keeps its
+    /// place in the beat.
     pub fn set_loop_ms(&self, deck: Deck, in_ms: f64, out_ms: f64) {
-        let to_frames = |ms: f64| (ms.max(0.0) * f64::from(self.sample_rate) / 1000.0) as u64;
-        self.set_loop_frames(deck, to_frames(in_ms), to_frames(out_ms));
+        let (from, to) = (self.ms_to_frames(in_ms), self.ms_to_frames(out_ms));
+        self.set_loop_frames(deck, from, to);
     }
 
     /// [`set_loop_ms`](Self::set_loop_ms) in device-rate frames.
@@ -694,10 +698,37 @@ impl Engine {
         }
         handle.clock().set_loop(Some((from, to)));
         handle.clock().set_looping(true);
-        if handle.clock().position() >= to || handle.clock().position() < from {
+        let head = handle.clock().position();
+        if head >= to {
+            self.seek_frames(deck, from + (head - from) % (to - from));
+        }
+        handle.send(deck::Command::Wake);
+    }
+
+    /// Calls a loop, as a memory loop is called: sets it, turns it on and,
+    /// with the head outside it, sends the head to the in point.
+    pub fn call_loop_ms(&self, deck: Deck, in_ms: f64, out_ms: f64) {
+        let (from, to) = (self.ms_to_frames(in_ms), self.ms_to_frames(out_ms));
+        self.call_loop_frames(deck, from, to);
+    }
+
+    /// [`call_loop_ms`](Self::call_loop_ms) in device-rate frames.
+    pub fn call_loop_frames(&self, deck: Deck, from: u64, to: u64) {
+        let Some(handle) = self.deck(deck) else { return };
+        if to <= from {
+            return;
+        }
+        handle.clock().set_loop(Some((from, to)));
+        handle.clock().set_looping(true);
+        let head = handle.clock().position();
+        if head >= to || head < from {
             self.seek_frames(deck, from);
         }
         handle.send(deck::Command::Wake);
+    }
+
+    fn ms_to_frames(&self, ms: f64) -> u64 {
+        (ms.max(0.0) * f64::from(self.sample_rate) / 1000.0) as u64
     }
 
     /// RELOOP and EXIT: back into the loop from its in point, or out of it

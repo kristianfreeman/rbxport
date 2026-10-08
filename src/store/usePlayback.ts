@@ -52,8 +52,14 @@ export interface Playback {
   seekFraction: (fraction: number) => void;
   /** The deck's loop, as the engine reports it; null for none. */
   loop: DeckLoop | null;
-  /** Sets a loop between two points, in seconds, and turns it on. */
+  /**
+   * Sets a loop between two points, in seconds, and turns it on with the
+   * head left where it is, as a loop set from the playhead is: AU, IN/OUT
+   * and a resize. A quantized in point ahead of the head is played into.
+   */
   setLoop: (inSeconds: number, outSeconds: number) => void;
+  /** Calls a memory loop: as `setLoop`, with a head outside it sent to the in point. */
+  callLoop: (inSeconds: number, outSeconds: number) => void;
   /** RELOOP (true) or EXIT (false). */
   setLoopActive: (on: boolean) => void;
   clearLoop: () => void;
@@ -271,7 +277,7 @@ export function usePlayback(trackId: string | null, DECK: DeckId = DEFAULT_DECK,
         if (seekTo !== null) await backend.deckSeek(DECK, seekTo * 1000);
         const wantedLoop = desiredLoop.current;
         if (wantedLoop !== null) {
-          await backend.deckSetLoop(DECK, wantedLoop.inSeconds * 1000, wantedLoop.outSeconds * 1000);
+          await backend.deckSetLoop(DECK, wantedLoop.inSeconds * 1000, wantedLoop.outSeconds * 1000, true);
           if (!wantedLoop.active) await backend.deckLoopActive(DECK, false);
         }
         if (!currentLoad(request)) return;
@@ -898,16 +904,18 @@ export function usePlayback(trackId: string | null, DECK: DeckId = DEFAULT_DECK,
     },
     [idle, isLoaded],
   );
-  const setLoop = useCallback(
-    (inSeconds: number, outSeconds: number) => {
+  const loopAt = useCallback(
+    (inSeconds: number, outSeconds: number, call: boolean) => {
       if (!Number.isFinite(inSeconds) || !Number.isFinite(outSeconds) || outSeconds <= inSeconds) return;
       const next = { inSeconds: Math.max(0, inSeconds), outSeconds, active: true };
       desiredLoop.current = next;
       setLoopState(next);
-      loopCall((b) => b.deckSetLoop(DECK, next.inSeconds * 1000, next.outSeconds * 1000));
+      loopCall((b) => b.deckSetLoop(DECK, next.inSeconds * 1000, next.outSeconds * 1000, call));
     },
     [loopCall, DECK],
   );
+  const setLoop = useCallback((inSeconds: number, outSeconds: number) => loopAt(inSeconds, outSeconds, false), [loopAt]);
+  const callLoop = useCallback((inSeconds: number, outSeconds: number) => loopAt(inSeconds, outSeconds, true), [loopAt]);
   const setLoopActive = useCallback((on: boolean) => {
     if (desiredLoop.current !== null) {
       desiredLoop.current = { ...desiredLoop.current, active: on };
@@ -925,8 +933,8 @@ export function usePlayback(trackId: string | null, DECK: DeckId = DEFAULT_DECK,
     playing, position, duration, idle, error, toggle, playAfter, seek, moveBy, seekFraction,
     scrubBegin, scrubTo, scrubEnd, isScrubbing, positionRef, positionNow, subscribe,
     tempo, masterTempo, keyShift, shiftsKey, setKeyShift, setTempo, nudgeTempo, setMasterTempo,
-    loop, setLoop, setLoopActive, clearLoop,
+    loop, setLoop, callLoop, setLoopActive, clearLoop,
   }), [playing, position, duration, idle, error, toggle, playAfter, seek, moveBy, seekFraction,
     scrubBegin, scrubTo, scrubEnd, isScrubbing, positionNow, subscribe, tempo, masterTempo, keyShift, shiftsKey,
-    setKeyShift, setTempo, nudgeTempo, setMasterTempo, loop, setLoop, setLoopActive, clearLoop]);
+    setKeyShift, setTempo, nudgeTempo, setMasterTempo, loop, setLoop, callLoop, setLoopActive, clearLoop]);
 }

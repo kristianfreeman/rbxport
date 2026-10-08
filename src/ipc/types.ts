@@ -583,11 +583,14 @@ export interface Backend {
   /** Moves the playhead by `byMs` from where the engine has it now. */
   deckMove(deck: DeckId, byMs: number): Promise<void>;
   /**
-   * Sets a loop between two points and turns it on. A head already past
-   * the out point goes back to the in point. The deck rounds at the out
-   * point itself, on the frame, with nothing faded at the seam.
+   * Sets a loop between two points and turns it on. Set from the playhead
+   * (`call` false), the head stays where it is: a quantized in point ahead
+   * of it is played into, and a head past the out point goes back by whole
+   * loops. Called (`call` true), as a memory loop is, a head outside the
+   * loop goes to the in point. The deck rounds at the out point itself, on
+   * the frame, with nothing faded at the seam.
    */
-  deckSetLoop(deck: DeckId, inMs: number, outMs: number): Promise<void>;
+  deckSetLoop(deck: DeckId, inMs: number, outMs: number, call: boolean): Promise<void>;
   /** RELOOP (on): back in from the in point. EXIT (off): out, the range kept. */
   deckLoopActive(deck: DeckId, on: boolean): Promise<void>;
   deckClearLoop(deck: DeckId): Promise<void>;
